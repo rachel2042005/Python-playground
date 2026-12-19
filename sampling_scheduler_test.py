@@ -353,3 +353,11 @@ def test_randomised_lowest_score_against_bruteforce():
         assert (p.conflicts_per_day, p.conflicts_per_hardware) == oracle[p.offset_s]
         if p.conflicts_per_day == 0:
             assert_no_conflict(p, duration, tasks, new_hw)
+
+
+def test_db_shape_with_sensor_id_and_lastprocesstime():
+    rec = {"id": 101, "name": "temperature", "cron": "40 3/6 * * * *", "lastprocesstime": "2026-12-19T10:27:40",
+           "hardware": [{"sensor_id": 1, "name": "thermo-A"}, {"sensor_id": 2, "name": "thermo-B"}]}
+    t = ExistingTask.model_validate(rec)
+    assert t.hardware_ids == {1, 2}
+    assert t.last_process_time == datetime(2026, 12, 19, 10, 27, 40, tzinfo=UTC)

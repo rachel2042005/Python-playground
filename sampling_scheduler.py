@@ -31,7 +31,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable, Sequence
 
 from croniter import croniter
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DAY_S = 86_400
@@ -115,9 +115,11 @@ class SchedulerConfig(BaseSettings):
 
 # =========================================================================== domain objects
 class HardwareRef(BaseModel):
+    """One entry of a task's hardware list: {"sensor_id": 1, ...}. Other keys are ignored."""
+
     model_config = ConfigDict(frozen=True, from_attributes=True)
 
-    id: str | int
+    id: str | int = Field(validation_alias=AliasChoices("sensor_id", "id"))
 
 
 class ExistingTask(BaseModel):
@@ -126,8 +128,10 @@ class ExistingTask(BaseModel):
 
     id: Any
     cron: str
-    last_process_time: datetime | None = None
-    hardwares: tuple[HardwareRef, ...]
+    last_process_time: datetime | None = Field(
+        default=None, validation_alias=AliasChoices("lastprocesstime", "last_process_time")
+    )
+    hardwares: tuple[HardwareRef, ...] = Field(validation_alias=AliasChoices("hardware", "hardwares"))
 
     @field_validator("last_process_time")
     @classmethod
